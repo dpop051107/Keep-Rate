@@ -1,0 +1,301 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>FlipMath</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: inputs on the left, a sticky till-receipt on the right; stacks to one column on phones. */
+:root {
+  --bg: #f1f4f2;
+  --surface: #ffffff;
+  --ink: #14201c;
+  --muted: #5a6b64;
+  --line: #d5ddd9;
+  --accent: #0b7a55;
+  --accent-ink: #ffffff;
+  --loss: #b3261e;
+  --receipt: #fbfcfb;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1613; --surface: #16211d; --ink: #e8efec; --muted: #9db0a8; --line: #2a3a34;
+    --accent: #3ccf97; --accent-ink: #06231a; --loss: #ff8a80; --receipt: #1b2924;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1613; --surface: #16211d; --ink: #e8efec; --muted: #9db0a8; --line: #2a3a34;
+  --accent: #3ccf97; --accent-ink: #06231a; --loss: #ff8a80; --receipt: #1b2924;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.5;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1020px; margin: 0 auto; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.1; letter-spacing: -0.02em; }
+.lede { color: var(--muted); max-width: 60ch; margin: 10px 0 24px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 24px; align-items: start; }
+@media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 18px; min-width: 0; }
+h2 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 460px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+label { display: grid; gap: 5px; font-size: 0.85rem; font-weight: 500; min-width: 0; }
+label small { color: var(--muted); font-weight: 400; font-size: 0.76rem; }
+input, select {
+  width: 100%; font: inherit; font-family: var(--font-mono); font-size: 0.95rem;
+  color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 9px 10px; min-height: 42px;
+}
+select { font-family: var(--font-body); }
+input:focus-visible, select:focus-visible, summary:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.full { grid-column: 1 / -1; }
+details { border-top: 1px solid var(--line); padding-top: 14px; }
+summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+details .fields { margin-top: 14px; }
+.note { color: var(--muted); font-size: 0.8rem; margin: 0; }
+.example { font-size: 0.78rem; color: var(--muted); margin: 0; }
+
+.receipt {
+  background: var(--receipt); border: 1px solid var(--line); border-radius: 4px;
+  padding: 22px 20px 20px; font-family: var(--font-mono); font-size: 0.86rem;
+  position: sticky; top: 16px; min-width: 0;
+  --notch: radial-gradient(circle at 8px 0, transparent 6px, #000 6.5px);
+}
+@media (max-width: 820px) { .receipt { position: static; } }
+.receipt .hd { text-align: center; text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.74rem; color: var(--muted); }
+.rule { border: 0; border-top: 1px dashed var(--line); margin: 12px 0; }
+.row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.row span:first-child { color: var(--muted); min-width: 0; }
+.row.sub span:first-child { padding-left: 12px; }
+.big { text-align: center; padding: 6px 0 2px; }
+.big .lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); }
+.big .num { font-family: var(--font-display); font-size: clamp(2.2rem, 7vw, 3rem); font-weight: 700; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.big .num.neg { color: var(--loss); }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.stat { text-align: center; }
+.stat b { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.goal { background: var(--bg); border-radius: 6px; padding: 12px; margin-top: 4px; font-family: var(--font-body); font-size: 0.85rem; }
+.goal b { font-family: var(--font-mono); }
+.goal label { margin-top: 8px; }
+.disclaimer { margin-top: 20px; font-size: 0.8rem; color: var(--muted); max-width: 70ch; }
+</style>
+
+<div class="wrap">
+  <h1>Resale Profit Calculator</h1>
+  <p class="lede">Work out what you actually keep from an eBay, Vinted, Depop or Etsy sale after fees, postage and what you paid for the item. Nothing you type leaves your device.</p>
+
+  <div class="grid">
+    <div class="panel">
+      <div>
+        <h2>The sale</h2>
+        <p class="example">Starting values are an example. Change them to your own.</p>
+      </div>
+      <div class="fields">
+        <label class="full" for="platform">Where are you selling?
+          <select id="platform">
+            <option value="vinted">Vinted (UK)</option>
+            <option value="ebay_private">eBay UK, private seller</option>
+            <option value="ebay_business">eBay UK, business seller</option>
+            <option value="depop">Depop (UK)</option>
+            <option value="etsy">Etsy (UK)</option>
+            <option value="custom">Custom fees</option>
+          </select>
+        </label>
+        <label for="cost">What you paid for it (£)<small>Include any repair or cleaning cost</small>
+          <input id="cost" type="number" inputmode="decimal" min="0" step="0.01" value="5.00">
+        </label>
+        <label for="price">Sale price (£)<small>The item price the buyer agrees</small>
+          <input id="price" type="number" inputmode="decimal" min="0" step="0.01" value="18.00">
+        </label>
+        <label for="shipIn">Postage the buyer pays you (£)<small>0 if the buyer pays the carrier directly</small>
+          <input id="shipIn" type="number" inputmode="decimal" min="0" step="0.01" value="0.00">
+        </label>
+        <label for="shipOut">Postage you pay (£)<small>0 if the buyer covers it</small>
+          <input id="shipOut" type="number" inputmode="decimal" min="0" step="0.01" value="0.00">
+        </label>
+        <label for="pack">Packaging (£)<small>Bag, box, label, tape</small>
+          <input id="pack" type="number" inputmode="decimal" min="0" step="0.01" value="0.20">
+        </label>
+        <label for="other">Other costs (£)<small>Mileage, photos, anything else</small>
+          <input id="other" type="number" inputmode="decimal" min="0" step="0.01" value="0.00">
+        </label>
+        <label class="full" for="target">Profit you want from this item (£)<small>Used to suggest a price</small>
+          <input id="target" type="number" inputmode="decimal" min="0" step="0.01" value="6.00">
+        </label>
+      </div>
+
+      <details open>
+        <summary>Fee settings</summary>
+        <p class="note" id="feenote" style="margin-top:8px"></p>
+        <div class="fields">
+          <label for="platPct">Platform fee (%)
+            <input id="platPct" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+          </label>
+          <label for="platFix">Platform fee, fixed (£)
+            <input id="platFix" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+          </label>
+          <label for="platBase">Platform fee is charged on
+            <select id="platBase">
+              <option value="item">Item price only</option>
+              <option value="all">Item price + postage</option>
+            </select>
+          </label>
+          <label for="listFee">Listing fee (£)
+            <input id="listFee" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+          </label>
+          <label for="procPct">Payment processing (%)<small>Charged on item + postage</small>
+            <input id="procPct" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+          </label>
+          <label for="procFix">Payment processing, fixed (£)
+            <input id="procFix" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+          </label>
+          <label class="full" for="promoPct">Promotion or ad fee (%)<small>Depop boost is 12% of the item price if you use it. Leave at 0 if you don't promote.</small>
+            <input id="promoPct" type="number" inputmode="decimal" min="0" step="0.01" value="0">
+          </label>
+        </div>
+      </details>
+    </div>
+
+    <aside class="receipt" aria-live="polite">
+      <div class="hd">Sale receipt</div>
+      <hr class="rule">
+      <div class="row"><span>Sale price</span><span id="r_price"></span></div>
+      <div class="row"><span>Postage from buyer</span><span id="r_shipIn"></span></div>
+      <div class="row"><span>Platform fee</span><span id="r_plat"></span></div>
+      <div class="row"><span>Payment processing</span><span id="r_proc"></span></div>
+      <div class="row"><span>Promotion</span><span id="r_promo"></span></div>
+      <div class="row"><span>Listing fee</span><span id="r_list"></span></div>
+      <div class="row"><span>Item cost</span><span id="r_cost"></span></div>
+      <div class="row"><span>Postage you pay</span><span id="r_shipOut"></span></div>
+      <div class="row"><span>Packaging + other</span><span id="r_pack"></span></div>
+      <hr class="rule">
+      <div class="big">
+        <div class="lbl">You keep</div>
+        <div class="num" id="r_profit"></div>
+      </div>
+      <hr class="rule">
+      <div class="stats">
+        <div class="stat"><b id="r_margin"></b><span>Margin</span></div>
+        <div class="stat"><b id="r_roi"></b><span>Return on cost</span></div>
+        <div class="stat"><b id="r_be"></b><span>Break-even price</span></div>
+        <div class="stat"><b id="r_tp"></b><span>Price for target</span></div>
+      </div>
+      <hr class="rule">
+      <div class="goal">
+        Weekly goal
+        <label for="goal">Profit you want per week (£)
+          <input id="goal" type="number" inputmode="decimal" min="0" step="1" value="100">
+        </label>
+        <div style="margin-top:8px" id="r_goal"></div>
+      </div>
+    </aside>
+  </div>
+
+  <p class="disclaimer">Estimates only. This is not tax or financial advice. Fee rates were checked in December 2026 and platforms change them often, so confirm the current rates on the platform before you price. eBay business fees vary by category and Etsy adds VAT and small regulatory charges that are not included here. If you sell regularly for profit you may need to register as self-employed with HMRC; check the gov.uk guidance on the trading allowance.</p>
+</div>
+
+<script>
+/* ---- calculation (pure) ---- */
+function calc(i) {
+  var revenue = i.price + i.shipIn;
+  var plat = i.platPct / 100 * (i.platBase === 'all' ? revenue : i.price) + i.platFix;
+  var proc = i.procPct / 100 * revenue + i.procFix;
+  var promo = i.promoPct / 100 * i.price;
+  var fees = plat + proc + promo + i.listFee;
+  var costs = i.cost + i.shipOut + i.pack + i.other;
+  var profit = revenue - fees - costs;
+  /* fees(p) = a*p + c, so profit(p) = p*(1-a) + shipIn - c - costs */
+  var a = i.platPct / 100 + i.procPct / 100 + i.promoPct / 100;
+  var c = (i.platBase === 'all' ? i.platPct / 100 * i.shipIn : 0) + i.procPct / 100 * i.shipIn + i.platFix + i.procFix + i.listFee;
+  function priceFor(t) { return a >= 1 ? NaN : (t - i.shipIn + c + costs) / (1 - a); }
+  return {
+    revenue: revenue, plat: plat, proc: proc, promo: promo, fees: fees, costs: costs, profit: profit,
+    margin: i.price > 0 ? profit / revenue * 100 : NaN,
+    roi: i.cost > 0 ? profit / i.cost * 100 : NaN,
+    breakEven: priceFor(0), targetPrice: priceFor(i.target)
+  };
+}
+/* ---- end calculation ---- */
+
+var PRESETS = {
+  vinted:        { platPct: 0, platFix: 0, platBase: 'item', listFee: 0, procPct: 0, procFix: 0, promoPct: 0,
+                   note: 'Vinted charges sellers nothing. The buyer pays the Vinted fee at checkout. Bumps and Showcase cost extra.' },
+  ebay_private:  { platPct: 0, platFix: 0, platBase: 'all', listFee: 0, procPct: 0, procFix: 0, promoPct: 0,
+                   note: 'UK private sellers pay no final value fee on most categories (not vehicles). You get 300 free listings a month, then 35p each.' },
+  ebay_business: { platPct: 12.8, platFix: 0.40, platBase: 'all', listFee: 0, procPct: 0, procFix: 0, promoPct: 0,
+                   note: 'Business final value fees vary by category. 12.8% + £0.40 is a typical example, so set your own category rate.' },
+  depop:         { platPct: 0, platFix: 0, platBase: 'item', listFee: 0, procPct: 2.9, procFix: 0.30, promoPct: 0,
+                   note: 'No selling fee for UK sellers. Payment processing is 2.9% + £0.30 on item and postage. Boosting adds 12% of the item price.' },
+  etsy:          { platPct: 6.5, platFix: 0, platBase: 'all', listFee: 0.15, procPct: 4, procFix: 0.20, promoPct: 0,
+                   note: '6.5% transaction fee and 4% + £0.20 processing, both on item and postage, plus about £0.15 per listing. VAT on fees is not included.' }
+};
+var FEE_IDS = ['platPct', 'platFix', 'platBase', 'listFee', 'procPct', 'procFix', 'promoPct'];
+var $ = function (id) { return document.getElementById(id); };
+function num(id) { var v = parseFloat($(id).value); return isFinite(v) && v >= 0 ? v : 0; }
+function gbp(n) {
+  if (!isFinite(n)) return '–';
+  var s = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(Math.abs(n));
+  return n < 0 ? '−' + s : s;
+}
+function pct(n) { return isFinite(n) ? n.toFixed(0) + '%' : '–'; }
+function neg(n) { return n > 0 ? '−' + gbp(n) : gbp(0); }
+
+function applyPreset(key) {
+  var p = PRESETS[key];
+  if (!p) { $('feenote').textContent = 'Enter the fees your platform charges.'; return; }
+  FEE_IDS.forEach(function (id) { $(id).value = p[id]; });
+  $('feenote').textContent = p.note;
+}
+function inputs() {
+  return {
+    cost: num('cost'), price: num('price'), shipIn: num('shipIn'), shipOut: num('shipOut'),
+    pack: num('pack'), other: num('other'), target: num('target'),
+    platPct: num('platPct'), platFix: num('platFix'), platBase: $('platBase').value,
+    listFee: num('listFee'), procPct: num('procPct'), procFix: num('procFix'), promoPct: num('promoPct')
+  };
+}
+function render() {
+  var i = inputs(), r = calc(i);
+  $('r_price').textContent = gbp(i.price);
+  $('r_shipIn').textContent = gbp(i.shipIn);
+  $('r_plat').textContent = neg(r.plat);
+  $('r_proc').textContent = neg(r.proc);
+  $('r_promo').textContent = neg(r.promo);
+  $('r_list').textContent = neg(i.listFee);
+  $('r_cost').textContent = neg(i.cost);
+  $('r_shipOut').textContent = neg(i.shipOut);
+  $('r_pack').textContent = neg(i.pack + i.other);
+  var p = $('r_profit');
+  p.textContent = gbp(r.profit);
+  p.className = 'num' + (r.profit < 0 ? ' neg' : '');
+  $('r_margin').textContent = pct(r.margin);
+  $('r_roi').textContent = pct(r.roi);
+  $('r_be').textContent = gbp(r.breakEven);
+  $('r_tp').textContent = gbp(r.targetPrice);
+  var goal = num('goal');
+  $('r_goal').innerHTML = r.profit > 0
+    ? 'At <b>' + gbp(r.profit) + '</b> an item you would need to sell <b>' + Math.ceil(goal / r.profit) + '</b> a week to make ' + gbp(goal) + '.'
+    : 'This sale makes no profit, so it cannot reach your weekly goal.';
+}
+
+$('platform').addEventListener('change', function () { applyPreset(this.value); render(); });
+FEE_IDS.forEach(function (id) {
+  $(id).addEventListener('input', function () { $('platform').value = 'custom'; $('feenote').textContent = 'Custom fees.'; });
+});
+document.querySelectorAll('input, select').forEach(function (el) { el.addEventListener('input', render); el.addEventListener('change', render); });
+applyPreset('vinted');
+render();
+</script>
+
+</body></html>
